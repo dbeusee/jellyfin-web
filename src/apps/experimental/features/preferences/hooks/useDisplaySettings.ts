@@ -89,6 +89,8 @@ async function loadDisplaySettings({
         dateTimeLocale: settings.dateTimeLocale() || 'auto',
         disableCustomCss: Boolean(settings.disableCustomCss()),
         displayMissingEpisodes: user?.Configuration?.DisplayMissingEpisodes ?? false,
+        enableAllEpisodesInSeries: Boolean(settings.enableAllEpisodesInSeries()),
+        useServerDefaultForAllEpisodesInSeries: settings.get('enableAllEpisodesInSeries') == null,
         enableBlurHash: Boolean(settings.enableBlurhash()),
         enableFasterAnimation: Boolean(settings.enableFastFadein()),
         enableItemDetailsBanner: Boolean(settings.detailsBanner()),
@@ -135,6 +137,7 @@ async function saveDisplaySettings({
     userSettings.dateTimeLocale(normalizeValue(newDisplaySettings.dateTimeLocale));
     userSettings.disableCustomCss(newDisplaySettings.disableCustomCss);
     userSettings.enableBlurhash(newDisplaySettings.enableBlurHash);
+    userSettings.enableAllEpisodesInSeries(newDisplaySettings.useServerDefaultForAllEpisodesInSeries ? null : newDisplaySettings.enableAllEpisodesInSeries);
     userSettings.enableFastFadein(newDisplaySettings.enableFasterAnimation);
     userSettings.detailsBanner(newDisplaySettings.enableItemDetailsBanner);
     userSettings.enableBackdrops(newDisplaySettings.enableLibraryBackdrops);

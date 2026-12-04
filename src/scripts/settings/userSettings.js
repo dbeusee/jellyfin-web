@@ -59,6 +59,7 @@ export class UserSettings {
 
         this.currentUserId = userId;
         this.currentApiClient = apiClient;
+        this.serverConfiguration = null;
 
         if (!userId) {
             this.displayPrefs = null;
@@ -67,9 +68,13 @@ export class UserSettings {
 
         const self = this;
 
-        return apiClient.getDisplayPreferences('usersettings', userId, 'emby').then(function (result) {
+        return Promise.all([
+            apiClient.getDisplayPreferences('usersettings', userId, 'emby'),
+            apiClient.getServerConfiguration()
+        ]).then(function ([result, serverConfiguration]) {
             result.CustomPrefs = result.CustomPrefs || {};
             self.displayPrefs = result;
+            self.serverConfiguration = serverConfiguration;
         });
     }
 
@@ -529,6 +534,24 @@ export class UserSettings {
     }
 
     /**
+     * Get or set whether series detail pages show every available episode.
+     * @param {boolean|null|undefined} [val] - Override; null restores the server default.
+     * @returns {boolean} All episodes in series state.
+     */
+    enableAllEpisodesInSeries(val) {
+        if (val !== undefined) {
+            return this.set('enableAllEpisodesInSeries', val == null ? null : val.toString());
+        }
+
+        const userOverride = this.get('enableAllEpisodesInSeries');
+        if (userOverride == null) {
+            return Boolean(this.serverConfiguration?.EnableAllEpisodesInSeries);
+        }
+
+        return toBoolean(userOverride, false);
+    }
+
+    /**
      * Get or set sound effects.
      * @param {string|undefined} val - Sound effects.
      * @return {string} Sound effects.
@@ -709,6 +732,7 @@ export const screensaverTime = currentSettings.screensaverTime.bind(currentSetti
 export const libraryPageSize = currentSettings.libraryPageSize.bind(currentSettings);
 export const maxDaysForNextUp = currentSettings.maxDaysForNextUp.bind(currentSettings);
 export const enableRewatchingInNextUp = currentSettings.enableRewatchingInNextUp.bind(currentSettings);
+export const enableAllEpisodesInSeries = currentSettings.enableAllEpisodesInSeries.bind(currentSettings);
 export const soundEffects = currentSettings.soundEffects.bind(currentSettings);
 export const loadQuerySettings = currentSettings.loadQuerySettings.bind(currentSettings);
 export const saveQuerySettings = currentSettings.saveQuerySettings.bind(currentSettings);

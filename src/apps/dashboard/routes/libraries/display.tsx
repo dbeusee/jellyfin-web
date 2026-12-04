@@ -31,7 +31,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const formData = await request.formData();
     const data = Object.fromEntries(formData);
 
-    const { data: config } = await getConfigurationApi(api).getConfiguration();
+    const { data: rawConfig } = await getConfigurationApi(api).getConfiguration();
+    const config = rawConfig as typeof rawConfig & { EnableAllEpisodesInSeries?: boolean };
 
     const metadataConfig: MetadataConfiguration = {
         UseFileCreationTimeForDateAdded: data.DateAddedBehavior.toString() === '1'
@@ -39,6 +40,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     config.EnableFolderView = data.DisplayFolderView?.toString() === 'on';
     config.DisplaySpecialsWithinSeasons = data.DisplaySpecialsWithinSeasons?.toString() === 'on';
+    config.EnableAllEpisodesInSeries = data.EnableAllEpisodesInSeries?.toString() === 'on';
     config.EnableGroupingMoviesIntoCollections = data.GroupMoviesIntoCollections?.toString() === 'on';
     config.EnableGroupingShowsIntoCollections = data.GroupShowsIntoCollections?.toString() === 'on';
     config.EnableExternalContentInSuggestions = data.EnableExternalContentInSuggestions?.toString() === 'on';
@@ -76,6 +78,7 @@ export const Component = () => {
     const navigation = useNavigation();
     const actionData = useActionData() as ActionData | undefined;
     const isSubmitting = navigation.state === 'submitting';
+    const showAllEpisodesByDefault = (config as typeof config & { EnableAllEpisodesInSeries?: boolean } | undefined)?.EnableAllEpisodesInSeries ?? false;
 
     if (isConfigPending || isNamedConfigPending) {
         return <Loading />;
@@ -133,6 +136,19 @@ export const Component = () => {
                                     }
                                     label={globalize.translate('LabelDisplaySpecialsWithinSeasons')}
                                 />
+                            </FormControl>
+
+                            <FormControl>
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
+                                            name='EnableAllEpisodesInSeries'
+                                            defaultChecked={showAllEpisodesByDefault}
+                                        />
+                                    }
+                                    label={globalize.translate('AlwaysShowAllEpisodesInSeries')}
+                                />
+                                <FormHelperText>{globalize.translate('AlwaysShowAllEpisodesInSeriesHelp')}</FormHelperText>
                             </FormControl>
 
                             <FormControl>

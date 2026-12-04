@@ -171,6 +171,37 @@ export function DisplayPreferences({ onChange, values }: Readonly<DisplayPrefere
 
             <FormControl fullWidth>
                 <FormControlLabel
+                    control={
+                        <Checkbox
+                            checked={values.useServerDefaultForAllEpisodesInSeries}
+                            onChange={onChange}
+                        />
+                    }
+                    label={globalize.translate('UseServerDefault')}
+                    name='useServerDefaultForAllEpisodesInSeries'
+                />
+                <FormHelperText>{globalize.translate('UseServerDefaultForAllEpisodesInSeriesHelp')}</FormHelperText>
+            </FormControl>
+
+            <FormControl fullWidth>
+                <FormControlLabel
+                    control={
+                        <Checkbox
+                            checked={values.enableAllEpisodesInSeries}
+                            disabled={values.useServerDefaultForAllEpisodesInSeries}
+                            onChange={onChange}
+                        />
+                    }
+                    label={globalize.translate('AlwaysShowAllEpisodesInSeries')}
+                    name='enableAllEpisodesInSeries'
+                />
+                <FormHelperText>
+                    {globalize.translate('AlwaysShowAllEpisodesInSeriesHelp')}
+                </FormHelperText>
+            </FormControl>
+
+            <FormControl fullWidth>
+                <FormControlLabel
                     aria-describedby='display-settings-faster-animations-description'
                     control={
                         <Checkbox

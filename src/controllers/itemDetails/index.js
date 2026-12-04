@@ -812,6 +812,11 @@ function renderNextUp(page, item, user) {
 function setInitialCollapsibleState(page, item, apiClient, context, user) {
     page.querySelector('.collectionItems').innerHTML = '';
 
+    if (item.Type === 'Series' && userSettings.enableAllEpisodesInSeries()) {
+        page.querySelector('#listChildrenCollapsible').classList.remove('hide');
+        page.querySelector('#childrenCollapsible').classList.add('hide');
+    }
+
     if (item.Type == 'Playlist') {
         page.querySelector('#listChildrenCollapsible').classList.remove('hide');
         page.querySelector('#childrenCollapsible').classList.add('hide');
@@ -1352,7 +1357,8 @@ function renderTags(page, item) {
 }
 
 function renderChildren(page, item) {
-    const childrenCollapsible = page.querySelector(LIST_VIEW_TYPES.includes(item.Type) ? '#listChildrenCollapsible' : '#childrenCollapsible');
+    const showAllEpisodes = item.Type === 'Series' && userSettings.enableAllEpisodesInSeries();
+    const childrenCollapsible = page.querySelector(LIST_VIEW_TYPES.includes(item.Type) || showAllEpisodes ? '#listChildrenCollapsible' : '#childrenCollapsible');
     const childrenItemsContainer = childrenCollapsible.querySelector('.itemsContainer');
 
     let fields = 'ItemCounts,PrimaryImageAspectRatio,CanDelete,MediaSourceCount';
@@ -1372,10 +1378,21 @@ function renderChildren(page, item) {
     const userId = apiClient.getCurrentUserId();
 
     if (item.Type == 'Series') {
-        promise = apiClient.getSeasons(item.Id, {
-            userId: userId,
-            Fields: fields
-        });
+        if (showAllEpisodes) {
+            fields += ',Overview';
+            promise = apiClient.getEpisodes(item.Id, {
+                UserId: userId,
+                IsMissing: false,
+                SortBy: 'ParentIndexNumber,IndexNumber,SortName',
+                SortOrder: 'Ascending',
+                Fields: fields
+            });
+        } else {
+            promise = apiClient.getSeasons(item.Id, {
+                userId: userId,
+                Fields: fields
+            });
+        }
     } else if (item.Type == 'Season') {
         fields += ',Overview';
         promise = apiClient.getEpisodes(item.SeriesId, {
@@ -1415,7 +1432,7 @@ function renderChildren(page, item) {
                 containerAlbumArtists: item.AlbumArtists
             });
             isList = true;
-        } else if (item.Type == 'Series') {
+        } else if (item.Type == 'Series' && !showAllEpisodes) {
             scrollX = enableScrollX();
             html = cardBuilder.getCardsHtml({
                 items: result.Items,
@@ -1426,7 +1443,7 @@ function renderChildren(page, item) {
                 overlayPlayButton: true,
                 allowBottomPadding: !scrollX
             });
-        } else if (item.Type == 'Season' || item.Type == 'Episode') {
+        } else if (item.Type == 'Season' || item.Type == 'Episode' || showAllEpisodes) {
             if (item.Type !== 'Episode') {
                 isList = true;
             }
@@ -1449,7 +1466,7 @@ function renderChildren(page, item) {
                     allowBottomPadding: !scrollX,
                     includeParentInfoInTitle: false
                 });
-            } else if (item.Type === 'Season') {
+            } else if (item.Type === 'Season' || showAllEpisodes) {
                 html = listView.getListViewHtml({
                     items: result.Items,
                     showIndexNumber: false,
@@ -1461,7 +1478,7 @@ function renderChildren(page, item) {
                     highlight: false,
                     action: !layoutManager.desktop ? 'link' : 'none',
                     imagePlayButton: true,
-                    includeParentInfoInTitle: false
+                    includeParentInfoInTitle: true
                 });
             }
         }
@@ -1521,8 +1538,10 @@ function renderChildren(page, item) {
     let childrenTitle = globalize.translate('Items');
     if (item.Type == 'Season') {
         childrenTitle = globalize.translate('Episodes');
-    } else if (item.Type == 'Series') {
+    } else if (item.Type == 'Series' && !userSettings.enableAllEpisodesInSeries()) {
         childrenTitle = globalize.translate('HeaderSeasons');
+    } else if (item.Type == 'Series') {
+        childrenTitle = globalize.translate('Episodes');
     } else if (item.Type == 'MusicAlbum') {
         childrenTitle = globalize.translate('HeaderTracks');
     }

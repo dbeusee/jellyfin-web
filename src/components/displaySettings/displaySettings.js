@@ -113,6 +113,11 @@ function loadForm(context, user, userSettings) {
 
     context.querySelector('#txtBackdropScreensaverInterval').value = userSettings.backdropScreensaverInterval();
     context.querySelector('#txtScreensaverTime').value = userSettings.screensaverTime();
+    const useServerDefaultForAllEpisodes = userSettings.get('enableAllEpisodesInSeries') == null;
+    context.querySelector('#chkUseServerDefaultAllEpisodesInSeries').checked = useServerDefaultForAllEpisodes;
+    context.querySelector('#chkAllEpisodesInSeries').checked = userSettings.enableAllEpisodesInSeries();
+    context.querySelector('#chkAllEpisodesInSeries').disabled = useServerDefaultForAllEpisodes;
+    context.querySelector('#chkAllEpisodesInSeries').checked = userSettings.enableAllEpisodesInSeries();
 
     context.querySelector('.chkDisplayMissingEpisodes').checked = user.Configuration.DisplayMissingEpisodes || false;
 
@@ -158,6 +163,11 @@ function saveUser(context, user, userSettingsInstance, apiClient) {
     userSettingsInstance.screensaver(context.querySelector('.selectScreensaver').value);
     userSettingsInstance.backdropScreensaverInterval(context.querySelector('#txtBackdropScreensaverInterval').value);
     userSettingsInstance.screensaverTime(context.querySelector('#txtScreensaverTime').value);
+    userSettingsInstance.enableAllEpisodesInSeries(
+        context.querySelector('#chkUseServerDefaultAllEpisodesInSeries').checked
+            ? null
+            : context.querySelector('#chkAllEpisodesInSeries').checked
+    );
 
     userSettingsInstance.libraryPageSize(context.querySelector('#txtLibraryPageSize').value);
 
@@ -218,6 +228,14 @@ function onSubmit(e) {
 function embed(options, self) {
     options.element.innerHTML = globalize.translateHtml(template, 'core');
     options.element.querySelector('form').addEventListener('submit', onSubmit.bind(self));
+    const useServerDefault = options.element.querySelector('#chkUseServerDefaultAllEpisodesInSeries');
+    const allEpisodes = options.element.querySelector('#chkAllEpisodesInSeries');
+    useServerDefault.addEventListener('change', () => {
+        allEpisodes.disabled = useServerDefault.checked;
+        if (useServerDefault.checked) {
+            allEpisodes.checked = Boolean(self.options.userSettings.serverConfiguration?.EnableAllEpisodesInSeries);
+        }
+    });
     if (options.enableSaveButton) {
         options.element.querySelector('.btnSave').classList.remove('hide');
     }
